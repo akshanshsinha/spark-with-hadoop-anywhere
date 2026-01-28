@@ -1,0 +1,30 @@
+FROM apache/airflow:slim-latest
+
+USER root
+
+# Install system deps
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    curl \
+    netcat-openbsd \
+    openjdk-17-jre-headless \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set JAVA_HOME
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV PATH=$JAVA_HOME/bin:$PATH
+
+USER airflow
+
+# Install Airflow providers and libs
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir \
+    apache-airflow-providers-apache-spark \
+    apache-airflow-providers-apache-kafka \
+    apache-airflow-providers-postgres \
+    psycopg2-binary \
+    kafka-python \
+    pyspark \
+    ipykernel

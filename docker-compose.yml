@@ -143,6 +143,84 @@ services:
       - /Users/akshanshsinha/Development/localpgdb:/var/lib/postgresql/data
     networks:
       - bigdata
+  airflow-init:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile.airflow
+    image: airflow-custom
+    container_name: airflow-init
+    depends_on:
+      - postgres-db
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "true"
+      AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS: "false"
+    secrets:
+      - postgres_password
+    entrypoint: >
+      bash -c "
+      export PGPASSWORD=$(cat /run/secrets/postgres_password) &&
+      export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:$PGPASSWORD@postgres-db:5432/airflow &&
+      airflow db migrate &&
+      airflow standalone
+      "
+    networks:
+      - bigdata
+  airflow-webserver:
+    image: airflow-custom
+    container_name: airflow-webserver
+    restart: unless-stopped
+    depends_on:
+      - airflow-init
+    ports:
+      - "8081:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "true"
+      AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 120
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: 10
+    secrets:
+      - postgres_password
+    volumes:
+      - /Users/akshanshsinha/Development/localairflow/dags:/opt/airflow/dags
+      - /Users/akshanshsinha/Development/localairflow/logs:/opt/airflow/logs
+      - /Users/akshanshsinha/Development/localairflow/plugins:/opt/airflow/plugins
+    command: >
+      bash -c "
+      export PGPASSWORD=$(cat /run/secrets/postgres_password) &&
+      export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:$PGPASSWORD@postgres-db:5432/airflow &&
+      airflow api-server
+      "
+    networks:
+      - bigdata
+  airflow-scheduler:
+    image: airflow-custom
+    container_name: airflow-scheduler
+    restart: unless-stopped
+    depends_on:
+      - airflow-webserver
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "true"
+      AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS: "false"
+      AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 120
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: 10
+    secrets:
+      - postgres_password
+    volumes:
+      - /Users/akshanshsinha/Development/localairflow/dags:/opt/airflow/dags
+      - /Users/akshanshsinha/Development/localairflow/logs:/opt/airflow/logs
+      - /Users/akshanshsinha/Development/localairflow/plugins:/opt/airflow/plugins
+    command: >
+      bash -c "
+      export PGPASSWORD=$(cat /run/secrets/postgres_password) &&
+      export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:$PGPASSWORD@postgres-db:5432/airflow &&
+      airflow scheduler
+      "
+    networks:
+      - bigdata
 secrets:
   postgres_password:
     file: ./secrets/postgres_password.txt
