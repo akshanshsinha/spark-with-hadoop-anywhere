@@ -1,7 +1,7 @@
 services:
   hive-metastore:
     image: "${HIVE_METASTORE_IMAGE:-docker4ops/hive-metastore:hive-4.0.1}"
-    restart: always
+    restart: unless-stopped
     container_name: "hive_metastore"
     hostname: "metastore.hive"
     environment:
@@ -12,7 +12,7 @@ services:
     image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
     hostname: "hadoop.spark"
     container_name: "spark-master"
-    restart: always
+    restart: unless-stopped
     ports:
       - "7077:7077"
       - "8080:8080"
@@ -44,7 +44,7 @@ services:
   spark-worker-1:
     image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
     container_name: "spark-worker-1"
-    restart: always
+    restart: unless-stopped
     depends_on:
       - spark-master
     command: >
@@ -55,7 +55,7 @@ services:
   spark-worker-2:
     image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
     container_name: "spark-worker-2"
-    restart: always
+    restart: unless-stopped
     depends_on:
       - spark-master
     command: >
