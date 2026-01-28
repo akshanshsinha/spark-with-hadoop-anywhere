@@ -1,4 +1,4 @@
-FROM centos:7
+FROM centos:8
 
 ARG hadoop_version=3.4.1
 ARG spark_version=4.0.0
@@ -134,6 +134,11 @@ RUN ssh-keygen -f "$HOME/.ssh/id_rsa" -t rsa -N "" && \
 COPY configs/config /usr/bin/config
 RUN mv /usr/bin/config "$HOME/.ssh/" && chmod 600 "$HOME/.ssh/config"
 ############################################################ hive installtion end ###########################################################################################
+
+RUN ln -s /usr/bin/python3 /usr/bin/python && \
+    ln -s /usr/bin/pip3 /usr/bin/pip && \
+    pip install --upgrade pip setuptools wheel && \
+    pip install pyspark ipykernel
 
 # add startup script
 COPY scripts/start-services.sh /usr/local/bin/start-services.sh
