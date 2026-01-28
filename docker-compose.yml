@@ -126,6 +126,23 @@ services:
       - broker
     networks:
       - bigdata
+  postgres-db:
+    image: postgres:16
+    container_name: postgres-db
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    # set shared memory limit when using docker compose
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - /Users/akshanshsinha/Development/localpgdb:/var/lib/postgresql/data
+    networks:
+      - bigdata
 secrets:
   postgres_password:
     file: ./secrets/postgres_password.txt
