@@ -94,8 +94,9 @@ RUN export SPARK_DIST_CLASSPATH="$(hadoop classpath)" && \
     echo "export PYSPARK_PYTHON=python3" >> ${SPARK_HOME}/conf/spark-env.sh && \
     echo "export PYSPARK_DRIVER_PYTHON=python3" >> ${SPARK_HOME}/conf/spark-env.sh && \
     mv ${SPARK_HOME}/conf/spark-defaults.conf.template ${SPARK_HOME}/conf/spark-defaults.conf && \
-    echo "spark.eventLog.dir file:${SPARK_LOG_DIR}" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
-    echo "spark.history.fs.logDirectory file:${SPARK_LOG_DIR}" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
+    echo "spark.eventLog.enabled true" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
+    echo "spark.eventLog.dir file:///tmp/spark-events" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
+    echo "spark.history.fs.logDirectory file:///tmp/spark-events" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
     echo "spark.driver.extraJavaOptions -Dio.netty.tryReflectionSetAccessible=true" >> ${SPARK_HOME}/conf/spark-defaults.conf && \
     echo "spark.executor.extraJavaOptions -Dio.netty.tryReflectionSetAccessible=true" >> ${SPARK_HOME}/conf/spark-defaults.conf
 ########################################################spark-standalone installation end###########################################################################################

@@ -8,6 +8,8 @@ services:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     secrets:
       - postgres_password
+    networks:
+      - bigdata
   spark-master:
     image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
     hostname: "hadoop.spark"
@@ -32,13 +34,15 @@ services:
         tail -f /dev/null
       "
     networks:
-      default:
+      bigdata:
         aliases:
           - hadoop.spark
     volumes:
       - hdfs_name:/usr/bin/data/nameNode
       - hdfs_data:/usr/bin/data/dataNode
       - hdfs_sname:/usr/bin/data/nameNodeSecondary
+      - spark_events:/tmp/spark-events
+      - /Users/akshanshsinha/Development/localspark:/root/localspark
     secrets:
       - postgres_password
   spark-worker-1:
@@ -52,6 +56,10 @@ services:
         $${SPARK_HOME}/sbin/start-slave.sh spark://hadoop.spark:7077 &&
         tail -f /dev/null
       "
+    volumes:
+      - spark_events:/tmp/spark-events
+    networks:
+      - bigdata
   spark-worker-2:
     image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
     container_name: "spark-worker-2"
@@ -63,6 +71,28 @@ services:
         $${SPARK_HOME}/sbin/start-slave.sh spark://hadoop.spark:7077 &&
         tail -f /dev/null
       "
+    volumes:
+      - spark_events:/tmp/spark-events
+    networks:
+      - bigdata
+  spark-history:
+    image: "${SPARK_HADOOP_IMAGE:-docker4ops/spark-with-hadoop:spark-4.0.0_hadoop-3.4.1_hive-4.0.1}"
+    container_name: spark-history
+    restart: unless-stopped
+    depends_on:
+      - spark-master
+    command: >
+      bash -lc "
+        mkdir -p /tmp/spark-events &&
+        $${SPARK_HOME}/sbin/start-history-server.sh &&
+        tail -f /dev/null
+      "
+    ports:
+      - "18080:18080"
+    volumes:
+      - spark_events:/tmp/spark-events
+    networks:
+      - bigdata
 secrets:
   postgres_password:
     file: ./secrets/postgres_password.txt
@@ -70,3 +100,7 @@ volumes:
   hdfs_name:
   hdfs_data:
   hdfs_sname:
+  spark_events:
+networks:
+  bigdata:
+    driver: bridge
